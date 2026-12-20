@@ -61,8 +61,14 @@ final class Options
         // A text option saved empty ("None", an empty filter) stays empty; Registry::get() would give the default.
         $text = static fn (string $name, string $default): string => $params->exists($name) ? trim((string) $params->get($name, '')) : $default;
 
+        // "sitemap.xml" typed into the file name field means "sitemap".
+        $filename = preg_replace('/\.xml$/i', '', trim((string) $params->get('filename', 'sitemap')));
+
+        // A limit saved empty or 0 would put every URL into a file of its own.
+        $splitLimit = (int) $params->get('split_limit', Publisher::MAX_URLS);
+
         return new self(
-            filename: (string) $params->get('filename', 'sitemap') ?: 'sitemap',
+            filename: $filename !== '' ? $filename : 'sitemap',
             siteUrl: trim((string) $params->get('site_url', '')),
             includeMenu: (bool) $params->get('include_menu', 1),
             includeCategories: (bool) $params->get('include_categories', 1),
@@ -72,7 +78,7 @@ final class Options
             changefreq: $text('changefreq', 'weekly'),
             priority: $text('priority', '0.5'),
             stylesheet: (bool) $params->get('xsl', 1),
-            splitLimit: (int) $params->get('split_limit', Publisher::MAX_URLS)
+            splitLimit: $splitLimit > 0 ? $splitLimit : Publisher::MAX_URLS
         );
     }
 }

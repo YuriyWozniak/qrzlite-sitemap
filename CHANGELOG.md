@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.2 - 2026-12
+
+- A noindex article or category stays out of the sitemap when articles or categories are not listed: a menu item
+  that opens it no longer brings its URL back.
+- With caching on in the Global Configuration, the HTML sitemap page shows the new links right after a generation
+  instead of when its cache runs out.
+- The dashboard keeps at most 500 left-out items in the session, which is read and written on every administrator
+  request; it shows how many there are in all and points to the console command for the full list.
+- A file name saved as `sitemap.xml` means `sitemap`, and one that no sitemap file can have no longer breaks the
+  dashboard. A *URLs per File* saved empty or 0 means 50,000 instead of a file per URL.
+
 ## 1.0.1 - 2026-11
 
 - Links to the HTML sitemap menu item no longer end in `?view=html`: the site router has the component's own name,

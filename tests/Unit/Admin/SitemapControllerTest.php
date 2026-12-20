@@ -53,6 +53,26 @@ final class SitemapControllerTest extends JoomlaTestCase
         $this->assertContains(['article #3 Draft', 'unpublished'], $this->userState['com_qrzlitesitemap.exclusions']);
     }
 
+    public function testOnlyTheFirstExclusionsGoIntoTheSession(): void
+    {
+        $rows = [];
+
+        for ($id = 100; $id < 100 + SitemapController::LISTED_EXCLUSIONS + 10; $id++) {
+            $rows[] = ['id' => $id, 'title' => 'Draft ' . $id, 'alias' => 'd' . $id, 'catid' => 2, 'state' => 0];
+        }
+
+        $this->insert('#__content', $rows);
+
+        $controller = $this->controller();
+        $controller->execute('generate');
+
+        $total = $this->userState['com_qrzlitesitemap.exclusions_total'];
+
+        $this->assertGreaterThan(SitemapController::LISTED_EXCLUSIONS + 10, $total);
+        $this->assertCount(SitemapController::LISTED_EXCLUSIONS, $this->userState['com_qrzlitesitemap.exclusions']);
+        $this->assertStringContainsString(', ' . $total . ' items left out.', self::property($controller, 'message'));
+    }
+
     public function testAFailureIsReportedWithoutWriting(): void
     {
         $this->component(SitemapComponent::NAME, ['site_url' => 'not a url']);

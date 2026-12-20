@@ -12,11 +12,13 @@ namespace QrzLite\Component\Sitemap\Administrator\Service;
 
 use Joomla\CMS\Application\CMSApplicationInterface;
 use Joomla\CMS\Application\SiteApplication;
+use Joomla\CMS\Cache\CacheControllerFactoryInterface;
 use Joomla\CMS\Router\SiteRouter;
 use Joomla\Database\DatabaseInterface;
 use Joomla\DI\Container;
 use Joomla\Registry\Registry;
 use QrzLite\Component\Sitemap\Administrator\Joomla\ContentSource;
+use QrzLite\Component\Sitemap\Administrator\Joomla\PageCache;
 use QrzLite\Component\Sitemap\Administrator\Joomla\RouteBuilder;
 use QrzLite\Component\Sitemap\Administrator\Joomla\SiteEnvironment;
 use QrzLite\Component\Sitemap\Administrator\Storage\FileWriter;
@@ -70,7 +72,8 @@ final class SitemapFactory
                 fn (): SiteApplication => $this->container->get(SiteApplication::class)
             ),
             new LinkRepository($db),
-            new FileWriter()
+            new FileWriter(),
+            new PageCache($this->container->get(CacheControllerFactoryInterface::class), $this->app)
         );
     }
 }

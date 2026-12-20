@@ -58,7 +58,10 @@ use Joomla\CMS\Router\Route;
     <?php if ($this->exclusions) : ?>
         <div class="card mb-3">
             <div class="card-body">
-                <h2 class="card-title h4"><?php echo Text::sprintf('COM_QRZLITESITEMAP_EXCLUSIONS', \count($this->exclusions)); ?></h2>
+                <h2 class="card-title h4"><?php echo Text::sprintf('COM_QRZLITESITEMAP_EXCLUSIONS', $this->exclusionCount); ?></h2>
+                <?php if ($this->exclusionCount > \count($this->exclusions)) : ?>
+                    <p><?php echo Text::sprintf('COM_QRZLITESITEMAP_EXCLUSIONS_FIRST', \count($this->exclusions)); ?></p>
+                <?php endif; ?>
                 <table class="table table-sm">
                     <thead>
                         <tr>
