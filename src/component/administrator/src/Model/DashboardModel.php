@@ -40,11 +40,14 @@ class DashboardModel extends BaseDatabaseModel
 
     protected function populateState(): void
     {
-        $app = Factory::getApplication();
+        $app        = Factory::getApplication();
+        $web        = $app instanceof CMSWebApplicationInterface;
+        $exclusions = $web ? (array) $app->getUserState(SitemapComponent::NAME . '.exclusions', []) : [];
 
+        $this->setState('exclusions', $exclusions);
         $this->setState(
-            'exclusions',
-            $app instanceof CMSWebApplicationInterface ? (array) $app->getUserState(SitemapComponent::NAME . '.exclusions', []) : []
+            'exclusions_total',
+            max(\count($exclusions), $web ? (int) $app->getUserState(SitemapComponent::NAME . '.exclusions_total', 0) : 0)
         );
     }
 
@@ -71,8 +74,14 @@ class DashboardModel extends BaseDatabaseModel
      */
     public function getFiles(): array
     {
+        try {
+            $layout = new SitemapFiles($this->sitemapFactory->createSite()->root, $this->sitemapFactory->createOptions()->filename);
+        } catch (\InvalidArgumentException) {
+            // A file name the options let through but no sitemap can have ("sitemap.v2"): generating says so.
+            return [];
+        }
+
         $siteUrl = $this->getSiteUrl();
-        $layout  = new SitemapFiles($this->sitemapFactory->createSite()->root, $this->sitemapFactory->createOptions()->filename);
         $files   = [];
 
         foreach ($layout->existing() as $path) {
@@ -96,13 +105,22 @@ class DashboardModel extends BaseDatabaseModel
     }
 
     /**
-     * What the last generation from the dashboard left out: pairs of [what, reason].
+     * What the last generation from the dashboard left out: pairs of [what, reason]; on a large site only the
+     * first ones.
      *
      * @return  array<int, string[]>
      */
     public function getExclusions(): array
     {
         return (array) $this->getState('exclusions', []);
+    }
+
+    /**
+     * How many items the last generation from the dashboard left out, listed or not.
+     */
+    public function getExclusionCount(): int
+    {
+        return (int) $this->getState('exclusions_total', 0);
     }
 
     /**

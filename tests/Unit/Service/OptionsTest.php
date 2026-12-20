@@ -67,4 +67,17 @@ final class OptionsTest extends TestCase
         $this->assertFalse($options->includeArticles);
         $this->assertSame('daily', $saved->get('changefreq'), 'The saved options are not changed');
     }
+
+    public function testAnXmlExtensionInTheFileNameIsDropped(): void
+    {
+        $this->assertSame('map', Options::fromRegistry(new Registry(['filename' => ' map.XML ']))->filename);
+        $this->assertSame('sitemap', Options::fromRegistry(new Registry(['filename' => '.xml']))->filename);
+    }
+
+    public function testASplitLimitSavedEmptyOrZeroMeansTheProtocolMaximum(): void
+    {
+        foreach (['', '0', '-5'] as $limit) {
+            $this->assertSame(Publisher::MAX_URLS, Options::fromRegistry(new Registry(['split_limit' => $limit]))->splitLimit, $limit);
+        }
+    }
 }

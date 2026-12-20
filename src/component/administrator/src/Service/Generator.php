@@ -12,6 +12,7 @@ namespace QrzLite\Component\Sitemap\Administrator\Service;
 
 use QrzLite\Component\Sitemap\Administrator\Extension\SitemapComponent;
 use QrzLite\Component\Sitemap\Administrator\Joomla\ContentSource;
+use QrzLite\Component\Sitemap\Administrator\Joomla\PageCache;
 use QrzLite\Component\Sitemap\Administrator\Joomla\RouteBuilder;
 use QrzLite\Component\Sitemap\Administrator\Joomla\SiteEnvironment;
 use QrzLite\Component\Sitemap\Administrator\Sitemap\Assembler;
@@ -38,7 +39,8 @@ final class Generator
         private readonly ContentSource $source,
         private readonly RouteBuilder $routes,
         private readonly LinkRepository $links,
-        private readonly FileWriter $writer
+        private readonly FileWriter $writer,
+        private readonly PageCache $pageCache
     ) {
     }
 
@@ -94,6 +96,7 @@ final class Generator
 
             if ($folder === null) {
                 $this->links->replace($assembly->entries);
+                $this->pageCache->clean();
                 $stored = true;
             }
         }
@@ -115,6 +118,9 @@ final class Generator
      * The candidates of the kinds the options list. All of them are still built: categories and menu items
      * depend on the articles.
      *
+     * Noindex pages of every kind are kept: a menu item that opens a noindex article routes to the article's
+     * URL, which must stay out of the sitemap even when articles are not listed.
+     *
      * @param   iterable<Candidate>  $candidates
      *
      * @return  \Generator<int, Candidate>
@@ -128,7 +134,7 @@ final class Generator
         ]);
 
         foreach ($candidates as $candidate) {
-            if (isset($kinds[$candidate->type])) {
+            if (isset($kinds[$candidate->type]) || $candidate->blocks) {
                 yield $candidate;
             }
         }

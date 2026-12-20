@@ -85,6 +85,26 @@ final class GeneratorTest extends JoomlaTestCase
         $this->assertMatchesRegularExpression('#^4 URLs, \d+ left out, written to sitemap\.xml \(atomic\) in \d+\.\d s$#', $result->summary());
     }
 
+    public function testSavingTheLinksCleansTheCachedHtmlPage(): void
+    {
+        $this->app(AdministratorApplication::class, ['live_site' => self::SITE_URL, 'cache_handler' => 'file']);
+
+        $cached = JPATH_CACHE . '/com_qrzlitesitemap/page.php';
+        $other  = JPATH_CACHE . '/com_content/page.php';
+
+        foreach ([$cached, $other] as $file) {
+            mkdir(\dirname($file), 0777, true);
+            file_put_contents($file, 'cached');
+        }
+
+        $this->generator()->generate(false);
+        $this->assertFileExists($cached, 'A dry run saves no links');
+
+        $this->generator()->generate();
+        $this->assertFileDoesNotExist($cached);
+        $this->assertFileExists($other);
+    }
+
     public function testDryRunWritesAndSavesNothing(): void
     {
         $this->insert(LinkRepository::TABLE, [['path' => '/old', 'title' => 'Old']]);
@@ -171,6 +191,23 @@ final class GeneratorTest extends JoomlaTestCase
 
         $this->options(['include_archived' => 1]);
         $this->assertContains('/news/archived', array_column($this->generator()->generate(false)->entries, 'path'));
+    }
+
+    public function testANoindexArticleStaysOutWhenArticlesAreNotListed(): void
+    {
+        $this->db->setQuery(
+            'UPDATE jos_content SET metadata = ' . $this->db->quote('{"robots":"noindex, follow"}') . ' WHERE id = 2'
+        )->execute();
+        $this->insert('#__menu', [
+            ['id' => 103, 'title' => 'Second', 'lft' => 3, 'component_id' => 22, 'link' => 'index.php?option=com_content&view=article&id=2'],
+        ]);
+        $this->routes['index.php?Itemid=103'] = '/news/second';
+        $this->options(['include_articles' => 0]);
+
+        $result = $this->generator()->generate(false);
+
+        $this->assertSame(['/', '/news'], array_column($result->entries, 'path'));
+        $this->assertContains(['article #2 Second /news/second', 'noindex'], $result->exclusions);
     }
 
     public function testSiteWideNoindexLeavesOnlyTheHomePage(): void

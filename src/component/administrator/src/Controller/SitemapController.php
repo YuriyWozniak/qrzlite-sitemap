@@ -22,6 +22,12 @@ use QrzLite\Component\Sitemap\Administrator\Extension\SitemapComponent;
  */
 class SitemapController extends BaseController
 {
+    /**
+     * What is left out goes into the session, which is read and written on every request of the administrator
+     * until the user logs out: keep a large site's list short there. The console command lists all of it.
+     */
+    public const LISTED_EXCLUSIONS = 500;
+
     public function generate(): void
     {
         $this->checkToken();
@@ -34,7 +40,8 @@ class SitemapController extends BaseController
             $result = SitemapComponent::sitemapFactory($this->app)->createGenerator()->generate();
 
             if ($this->app instanceof CMSWebApplicationInterface) {
-                $this->app->setUserState(SitemapComponent::NAME . '.exclusions', $result->exclusions);
+                $this->app->setUserState(SitemapComponent::NAME . '.exclusions', \array_slice($result->exclusions, 0, self::LISTED_EXCLUSIONS));
+                $this->app->setUserState(SitemapComponent::NAME . '.exclusions_total', \count($result->exclusions));
             }
 
             $this->setMessage(Text::sprintf('COM_QRZLITESITEMAP_GENERATED', $result->count(), \count($result->exclusions)));

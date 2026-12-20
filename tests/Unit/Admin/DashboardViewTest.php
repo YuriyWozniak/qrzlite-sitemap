@@ -82,6 +82,28 @@ final class DashboardViewTest extends JoomlaTestCase
         $this->assertStringContainsString('Left Out in the Last Generation (1)', $html);
     }
 
+    public function testALongListOfWhatWasLeftOutSaysHowManyThereAre(): void
+    {
+        $this->userState['com_qrzlitesitemap.exclusions']       = [['article #3 Draft', 'unpublished'], ['article #4 Draft', 'unpublished']];
+        $this->userState['com_qrzlitesitemap.exclusions_total'] = 1200;
+
+        $html = $this->render();
+        self::saveHtml('dashboard-long', $html);
+
+        $this->assertStringContainsString('Left Out in the Last Generation (1200)', $html);
+        $this->assertStringContainsString('<p>The first 2 are listed. To see all of them, run <code>php cli/joomla.php qrzlite-sitemap:generate --dry-run -v</code>.</p>', $html);
+        $this->assertSame(2, substr_count($html, '<td>unpublished</td>'));
+    }
+
+    public function testAnInvalidFileNameShowsNoFiles(): void
+    {
+        file_put_contents(JPATH_ROOT . '/sitemap.xml', 'x');
+
+        $html = $this->render(['filename' => 'sitemap.v2']);
+
+        $this->assertStringContainsString('The sitemap has not been generated yet.', $html);
+    }
+
     public function testWithoutASiteUrlTheFilesAreNotLinked(): void
     {
         file_put_contents(JPATH_ROOT . '/sitemap.xml', 'x');

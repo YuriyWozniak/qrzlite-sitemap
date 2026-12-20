@@ -35,16 +35,20 @@ class HtmlView extends BaseHtmlView
     /** @var  array<int, string[]> */
     protected array $exclusions = [];
 
+    /** @var  int  Items left out, more than listed on a large site. */
+    protected int $exclusionCount = 0;
+
     public function display($tpl = null): void
     {
         /** @var DashboardModel $model */
         $model = $this->getModel();
 
-        $this->siteUrl      = $model->getSiteUrl();
-        $this->siteUrlError = $model->getSiteUrlError();
-        $this->files        = $model->getFiles();
-        $this->links        = $model->getLinks();
-        $this->exclusions   = $model->getExclusions();
+        $this->siteUrl        = $model->getSiteUrl();
+        $this->siteUrlError   = $model->getSiteUrlError();
+        $this->files          = $model->getFiles();
+        $this->links          = $model->getLinks();
+        $this->exclusions     = $model->getExclusions();
+        $this->exclusionCount = $model->getExclusionCount();
 
         $this->addToolbar();
 
